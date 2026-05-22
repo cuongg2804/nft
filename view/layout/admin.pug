@@ -1,0 +1,23 @@
+doctype html
+html
+  head
+    title #{title || "NFT2 Admin"}
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    link(rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css")
+    link(rel="stylesheet" href="/style.css")
+  body.admin-body
+    - const brandName = "Ticket Admin"
+    - const brandHref = "/admin/dashboard"
+    include ../partials/header.pug
+    .body
+      include ../partials/sider.pug
+      .main
+        block main
+    script(type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js")
+    script(src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js")
+    script.
+      window.TICKET_CONTRACT_ADDRESS = "#{ticketContractAddress || ""}";
+    script(src="/contract.js")
+    script(src="/script.js")
+    block scripts

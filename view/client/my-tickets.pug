@@ -1,0 +1,114 @@
+extends ../layout/client.pug
+
+block main
+  .page.nft-page
+    .dashboard__header
+      .dashboard__heading
+        h1.dashboard__title My Tickets
+        p.dashboard__subtitle Quan ly ve NFT dang so huu, list/unlist off-chain va transfer NFT on-chain cho vi nhan.
+      .dashboard-actions
+        button.btn.btn--success(type="button" data-wallet-connect) Connect MetaMask
+        a.btn.btn--primary(data-wallet-link href=`/client/marketplace?wallet=${walletAddress || ""}`) Ticket Listings
+
+    if success
+      .alert.alert--success= success
+    if error
+      .alert.alert--error= error
+
+    .wallet-panel
+      .wallet-panel__status
+        span Profile Wallet
+        strong(data-wallet-label)= walletState.isConnected ? walletState.address : "Chua ket noi"
+      .btn-row
+        a.btn.btn--secondary(data-wallet-link href=`/client/marketplace?wallet=${walletAddress || ""}`) Xem listings
+
+    .nft-stat-grid
+      .stat-card
+        span Ve so huu
+        strong= tickets.length
+      .stat-card
+        span Dang list
+        strong= sellingTickets.length
+      .stat-card
+        span Giao dich vi
+        strong= transactions.length
+      .stat-card
+        span Wallet
+        strong.nft-wallet-short= shortWallet(walletAddress)
+
+    .section-head
+      h2 Ve NFT cua toi
+      a(data-wallet-link href=`/client/marketplace?wallet=${walletAddress || ""}`) Quay lai listings
+
+    if tickets && tickets.length
+      .nft-grid
+        each ticket in tickets
+          .nft-card
+            a.nft-card__image(data-wallet-link href=`/client/tickets/${ticket.tokenId}?wallet=${walletAddress || ""}`)
+              img(src=ticket.image alt=ticket.name)
+              span.status-badge(class=`status-badge--${ticket.status.toLowerCase()}`)= statusLabel(ticket.status)
+            .nft-card__body
+              .nft-card__meta
+                span= ticket.ticketType
+                strong #{ticket.price} #{ticket.currency}
+              h3= ticket.name
+              p #{formatDateTime(ticket.eventDate)} tai #{ticket.location || "chua co dia diem"}
+              .ticket-facts
+                span Token: #{ticket.tokenId}
+                span= statusLabel(ticket.status)
+                span Owner: #{shortWallet(ticket.owner)}
+              .btn-row.btn-row--compact
+                a.btn.btn--secondary(data-wallet-link href=`/client/tickets/${ticket.tokenId}?wallet=${walletAddress || ""}`) View Detail
+                if ticket.isListed
+                  form(method="POST" action=`/client/tickets/${ticket.tokenId}/unlist`)
+                    input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+                    input(type="hidden" name="backTo" value="/client/my-tickets")
+                    button.btn.btn--secondary(type="submit" data-action-button) Unlist
+              if !ticket.isListed
+                form.inline-list-form(method="POST" action=`/client/tickets/${ticket.tokenId}/list`)
+                  input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+                  input(type="hidden" name="backTo" value="/client/my-tickets")
+                  .field
+                    label.field__label Gia ban
+                    input.field__control(type="number" step="0.001" min="0" name="price" value=ticket.price || 0.01 required)
+                  button.btn.btn--primary(type="submit" data-action-button) List for Sale
+              form.inline-list-form(method="POST" action=`/client/tickets/${ticket.tokenId}/transfer` data-contract-action="transfer" data-token-id=ticket.tokenId)
+                input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+                input(type="hidden" name="blockchainTxHash" data-blockchain-tx-hash)
+                .field
+                  label.field__label Receiver wallet
+                  input.field__control(type="text" name="toWallet" placeholder="0x..." required data-transfer-to)
+                button.btn.btn--primary(type="submit" data-action-button) Transfer NFT
+    else
+      .empty-state
+        h3 Vi nay chua so huu ve NFT
+        p Mint ve moi tu admin hoac ket noi vi khac de xem danh sach ve.
+
+    .card.history-card
+      .card__head
+        h2.card__title Lich su giao dich vi
+        p.card__desc Cac giao dich co vi hien tai o cot from hoac to.
+      if transactions && transactions.length
+        .table-wrap
+          table.table
+            thead
+              tr
+                th Loai
+                th Tu
+                th Den
+                th Gia
+                th Tx hash
+                th Thoi gian
+            tbody
+              each tx in transactions
+                tr
+                  td= transactionLabel(tx.type)
+                  td= shortWallet(tx.from)
+                  td= shortWallet(tx.to)
+                  td #{tx.price} #{tx.currency}
+                  td.hash= tx.txHash || "-"
+                  td= new Date(tx.createdAt).toLocaleString("vi-VN")
+      else
+        .empty-state
+          h3 Chua co giao dich cho vi nay
+          p Sau khi mint, list, unlist hoac transfer ve, giao dich se hien thi tai day.

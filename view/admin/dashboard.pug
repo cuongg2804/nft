@@ -1,0 +1,218 @@
+extends ../layout/admin.pug
+
+block main
+  .page.nft-page.admin-ticket-page
+    .dashboard__header
+      .dashboard__heading
+        h1.dashboard__title NFT Ticketing Admin
+        p.dashboard__subtitle Tao su kien, mint TicketNFT ERC-721 tren Sepolia, theo doi listing off-chain va transaction history.
+      .dashboard-actions
+        span.dashboard__status-pill= ticketContractAddress ? `Contract: ${ticketContractAddress.slice(0, 6)}...${ticketContractAddress.slice(-4)}` : "Contract chua cau hinh"
+        a.btn.btn--secondary(href="#events") Events
+        a.btn.btn--secondary(href="#tickets") Tickets
+        a.btn.btn--secondary(href="#transactions") Transactions
+
+    if success
+      .alert.alert--success= success
+    if error
+      .alert.alert--error= error
+
+    .nft-stat-grid
+      .stat-card
+        span Su kien
+        strong= stats.totalEvents
+      .stat-card
+        span Ve NFT
+        strong= stats.totalTickets
+      .stat-card
+        span Dang list
+        strong= stats.totalListed
+      .stat-card
+        span Giao dich
+        strong= stats.totalTransactions
+
+    .nft-admin-layout
+      .card#events
+        .card__head
+          h2.card__title Tao su kien / ve NFT
+          p.card__desc Mint bang TicketNFT.mintTicket(to, metadataURI). Listing va price duoc luu trong MongoDB, khong dung Marketplace contract.
+        form.nft-form(method="POST" action="/admin/tickets" enctype="multipart/form-data")
+          input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+          input(type="hidden" name="blockchainTokenId" data-blockchain-token-id)
+          input(type="hidden" name="blockchainTxHash" data-blockchain-tx-hash)
+          input(type="hidden" name="imageCID" data-image-cid)
+          input(type="hidden" name="imageURI" data-image-uri)
+          input(type="hidden" name="metadataCID" data-metadata-cid)
+          .field
+            label.field__label Ten su kien
+            input.field__control(type="text" name="name" value=form.name required placeholder="Ten su kien" data-preview-name)
+          .field
+            label.field__label Mo ta
+            textarea.field__control(name="description" placeholder="Mo ta quyen loi, khu vuc, dieu kien check-in" data-preview-description)= form.description
+          .nft-form-grid
+            .field
+              label.field__label Danh muc
+              input.field__control(type="text" name="category" value=form.category placeholder="Danh muc")
+            .field
+              label.field__label Dia diem
+              input.field__control(type="text" name="location" value=form.location placeholder="Dia diem" data-preview-location)
+          .nft-form-grid
+            .field
+              label.field__label Ngay gio
+              input.field__control(type="datetime-local" name="eventDate" value=form.eventDate required data-preview-date)
+            .field
+              label.field__label Loai ve
+              input.field__control(type="text" name="ticketType" value=form.ticketType placeholder="Loai ve" data-preview-type)
+          .nft-form-grid
+            .field
+              label.field__label Gia
+              input.field__control(type="number" step="0.001" min="0" name="price" value=form.price placeholder="0" data-preview-price)
+            .field
+              label.field__label Currency
+              input.field__control(type="text" name="currency" value=form.currency || "ETH")
+          .field
+            label.field__label Anh su kien
+            input.field__control(type="file" name="image" accept="image/*" data-image-input)
+            small.field__hint(data-image-file-name) Chua chon file anh.
+          .field
+            label.field__label Hoac URL anh
+            input.field__control(type="url" name="imageUrl" value=form.imageUrl placeholder="URL anh su kien")
+          .field
+            label.field__label Metadata URI
+            input.field__control(type="text" name="metadataURI" value=form.metadataURI placeholder="Tu dong upload IPFS khi mint" readonly data-metadata-uri)
+            small.field__hint Chon anh roi bam Upload IPFS metadata, hoac bam Mint Ticket NFT de web tu upload.
+          .btn-row
+            button.btn.btn--secondary(type="button" data-prepare-ipfs) Upload IPFS metadata
+          .field
+            label.field__label Attributes / Benefits
+            textarea.field__control(name="attributes" placeholder="Thuoc tinh: Gia tri")= form.attributes
+          .checkbox-field
+            label
+              input(type="checkbox" name="listNow" checked=form.listNow === "on")
+              span List for sale sau khi mint (off-chain)
+          .checkbox-field
+            label
+              input(type="hidden" name="mintOnChain" value="on")
+              input(type="checkbox" data-mint-onchain checked disabled)
+              span Mint NFT len blockchain
+          .btn-row
+            button.btn.btn--primary(type="submit" data-action-button) Mint Ticket NFT
+            button.btn.btn--success(type="button" data-wallet-connect) Connect MetaMask
+
+      .card
+        .card__head
+          h2.card__title Preview ve
+          p.card__desc Xem nhanh du lieu truoc khi tao.
+        .nft-card.preview-card
+          .nft-card__image.preview
+            img(src="" alt="Ticket preview" data-image-preview)
+            span Chua chon anh
+          .nft-card__body
+            .nft-card__meta
+              span Ve su kien
+              strong
+                span(data-preview-price-text) 0
+                |  ETH
+            h3(data-preview-name-text) Ten su kien
+            p(data-preview-description-text) Mo ta ve NFT se hien thi tai day.
+            .ticket-facts
+              span(data-preview-date-text) Ngay gio su kien
+              span(data-preview-location-text) Dia diem
+              span(data-preview-type-text) Loai ve
+        .wallet-box
+          span Vi mint hien tai
+          strong(data-wallet-label)= walletAddress || "Chua ket noi"
+
+    .section-head#tickets
+      h2 Ve da tao
+      span= `${tickets.length} ve NFT`
+
+    if tickets && tickets.length
+      .table-wrap
+        table.table
+          thead
+            tr
+              th Token
+              th Su kien
+              th Danh muc
+              th Loai ve
+              th Owner
+              th Trang thai
+              th Gia
+          tbody
+            each ticket in tickets
+              tr
+                td= ticket.tokenId
+                td= ticket.name
+                td= ticket.category
+                td= ticket.ticketType
+                td= shortWallet(ticket.owner)
+                td= statusLabel(ticket.status)
+                td #{ticket.price} #{ticket.currency}
+    else
+      .empty-state
+        h3 Chua co ve NFT
+        p Tao ve dau tien bang form admin o tren.
+
+    .section-head#selling
+      h2 Ve dang list
+      span= `${listedTickets.length} ve dang list`
+
+    if listedTickets && listedTickets.length
+      .table-wrap
+        table.table
+          thead
+            tr
+              th Token
+              th Su kien
+              th Loai ve
+              th Seller
+              th Gia
+              th Trang thai
+          tbody
+            each ticket in listedTickets
+              tr
+                td= ticket.tokenId
+                td= ticket.name
+                td= ticket.ticketType
+                td= shortWallet(ticket.owner)
+                td #{ticket.price} #{ticket.currency}
+                td= ticket.listingStatus || statusLabel(ticket.status)
+    else
+      .empty-state
+        h3 Chua co ve dang list
+        p Ve duoc list off-chain se xuat hien tai day.
+
+    .card.history-card#transactions
+      .card__head
+        h2.card__title Giao dich
+        p.card__desc Lich su Mint, List, Unlist va Transfer.
+      if transactions && transactions.length
+        .table-wrap
+          table.table
+            thead
+              tr
+                th Loai
+                th Ve
+                th Tu
+                th Den
+                th Gia
+                th Tx hash
+                th Thoi gian
+            tbody
+              each tx in transactions
+                tr
+                  td= transactionLabel(tx.type)
+                  td
+                    strong= tx.tokenId
+                    br
+                    span= tx.ticketName
+                  td= shortWallet(tx.from)
+                  td= shortWallet(tx.to)
+                  td #{tx.price} #{tx.currency}
+                  td.hash= tx.txHash || "-"
+                  td= new Date(tx.createdAt).toLocaleString("vi-VN")
+      else
+        .empty-state
+          h3 Chua co giao dich
+          p Giao dich ticketing demo se duoc luu trong collection transactions.

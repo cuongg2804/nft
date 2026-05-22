@@ -1,0 +1,20 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Local git metadata used during packaging/push
+.git/
+.gitdata/
+
+# Build output
+dist/
+
+# Local uploaded files
+public/uploads/
+
+# Dev server logs
+*.log

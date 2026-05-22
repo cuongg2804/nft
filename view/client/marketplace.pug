@@ -1,0 +1,114 @@
+extends ../layout/client.pug
+
+block main
+  .page.nft-page.ticket-page
+    .nft-hero.ticket-hero
+      .nft-hero__content
+        span.eyebrow NFT Ticket Listings
+        h1 Blockchain-Based NFT Ticketing System
+        p Mint va transfer NFT that tren Sepolia bang TicketNFT ERC-721. Listing, price va status duoc quan ly off-chain bang MongoDB.
+        .btn-row
+          button.btn.btn--success(type="button" data-wallet-connect) Connect MetaMask
+          a.btn.btn--secondary(data-wallet-link href=`/client/my-tickets?wallet=${walletAddress || ""}`) My Tickets
+          span.dashboard__status-pill= ticketContractAddress ? `Contract: ${ticketContractAddress.slice(0, 6)}...${ticketContractAddress.slice(-4)}` : "Contract chua cau hinh"
+      .nft-hero__wallet
+        span Wallet
+        strong(data-wallet-label)= walletAddress || "Chua ket noi"
+        small Vi hien tai dung de list, unlist va transfer NFT neu la owner.
+
+    if success
+      .alert.alert--success= success
+    if error
+      .alert.alert--error= error
+
+    .nft-stat-grid
+      .stat-card
+        span Su kien
+        strong= stats.totalEvents
+      .stat-card
+        span Ve NFT
+        strong= stats.totalTickets
+      .stat-card
+        span Dang list
+        strong= stats.totalListed
+      .stat-card
+        span Giao dich
+        strong= stats.totalTransactions
+
+    form.nft-filter-bar(method="GET" action="/client/marketplace")
+      input(type="hidden" name="wallet" value=walletAddress data-wallet-input)
+      .field
+        label.field__label Tim kiem
+        input.field__control(type="search" name="search" value=query.search placeholder="Ten su kien")
+      .field
+        label.field__label Danh muc
+        select.field__control(name="category")
+          option(value="") Tat ca
+          each category in categories
+            option(value=category selected=query.category === category)= category
+      .field
+        label.field__label Trang thai
+        select.field__control(name="status")
+          option(value="" selected=!query.status) Tat ca
+          option(value="AVAILABLE" selected=query.status === "AVAILABLE") Available
+          option(value="LISTED" selected=query.status === "LISTED") Listed
+          option(value="OWNED" selected=query.status === "OWNED") Owned
+          option(value="TRANSFERRED" selected=query.status === "TRANSFERRED") Transferred
+          option(value="USED" selected=query.status === "USED") Used
+      .field
+        label.field__label Gia
+        select.field__control(name="price")
+          option(value="" selected=!query.price) Tat ca
+          option(value="under-01" selected=query.price === "under-01") Duoi 0.1 ETH
+          option(value="01-02" selected=query.price === "01-02") 0.1 - 0.2 ETH
+          option(value="over-02" selected=query.price === "over-02") Tren 0.2 ETH
+      .field
+        label.field__label Sap xep
+        select.field__control(name="sort")
+          option(value="newest" selected=query.sort === "newest") Moi nhat
+          option(value="price-asc" selected=query.sort === "price-asc") Gia tang dan
+          option(value="price-desc" selected=query.sort === "price-desc") Gia giam dan
+      button.btn.btn--primary(type="submit") Loc
+
+    .section-head
+      h2 NFT ticket listings
+      a(data-wallet-link href=`/client/my-tickets?wallet=${walletAddress || ""}`) Xem ve cua toi
+
+    if tickets && tickets.length
+      .nft-grid
+        each ticket in tickets
+          - const canManage = walletAddress && ticket.owner && ticket.owner.toLowerCase() === walletAddress.toLowerCase()
+          .nft-card.ticket-nft-card
+            a.nft-card__image(data-wallet-link href=`/client/tickets/${ticket.tokenId}?wallet=${walletAddress || ""}`)
+              img(src=ticket.image alt=ticket.name)
+              span.status-badge(class=`status-badge--${ticket.status.toLowerCase()}`)= statusLabel(ticket.status)
+            .nft-card__body
+              .nft-card__meta
+                span= ticket.ticketType
+                strong #{ticket.price} #{ticket.currency}
+              h3= ticket.name
+              p= ticket.description || "Chua co mo ta."
+              .ticket-facts
+                span= formatDateTime(ticket.eventDate)
+                span= ticket.location || "Chua co dia diem"
+                span Token: #{ticket.tokenId}
+                span Owner: #{shortWallet(ticket.owner)}
+              .btn-row.btn-row--compact
+                a.btn.btn--secondary(data-wallet-link href=`/client/tickets/${ticket.tokenId}?wallet=${walletAddress || ""}`) Chi tiet
+                if canManage && ticket.isListed
+                  form(method="POST" action=`/client/tickets/${ticket.tokenId}/unlist`)
+                    input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+                    input(type="hidden" name="backTo" value="/client/marketplace")
+                    button.btn.btn--secondary(type="submit" data-action-button) Unlist
+              if canManage && !ticket.isListed
+                form.inline-list-form(method="POST" action=`/client/tickets/${ticket.tokenId}/list`)
+                  input(type="hidden" name="walletAddress" value=walletAddress data-wallet-input)
+                  input(type="hidden" name="backTo" value="/client/marketplace")
+                  .field
+                    label.field__label Gia list
+                    input.field__control(type="number" step="0.001" min="0" name="price" value=ticket.price || 0.01 required)
+                  button.btn.btn--primary(type="submit" data-action-button) List for Sale
+    else
+      .empty-state
+        h3 Chua co ve phu hop
+        p Tao ve tu admin hoac doi bo loc de xem danh sach ve NFT.

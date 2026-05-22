@@ -1,0 +1,6 @@
+.header
+  .inner-logo
+    a(href=brandHref || "/client/marketplace")= brandName || "NFT Ticketing"
+  .header__wallet
+    span(data-wallet-label)= walletAddress || "Chưa kết nối"
+    button.btn.btn--success(type="button" data-wallet-connect) Connect MetaMask
